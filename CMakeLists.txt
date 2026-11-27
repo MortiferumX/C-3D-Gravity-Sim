@@ -21,7 +21,9 @@ set(IMGUI_DIR ${CMAKE_SOURCE_DIR}/third_party/imgui)
 add_executable(nbody-gravity
     src/main.cpp
     src/physics.cpp
+    src/octree.cpp
     src/renderer.cpp
+    src/ui.cpp
     src/imgui_sfml.cpp
     ${IMGUI_DIR}/imgui.cpp
     ${IMGUI_DIR}/imgui_draw.cpp
@@ -38,6 +40,7 @@ target_include_directories(nbody-gravity PRIVATE
 
 target_compile_definitions(nbody-gravity PRIVATE
     GLM_FORCE_SILENT_WARNINGS
+    NBODY_FONT_DIR="${IMGUI_DIR}/misc/fonts"
 )
 
 target_compile_options(nbody-gravity PRIVATE

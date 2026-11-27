@@ -109,6 +109,77 @@ inline Mesh makeUvSphere(int slices, int stacks) {
     return m;
 }
 
+// Annulus: per-vertex (cos t, 0, sin t) with nrm.x = radial parameter (0 inner, 1 outer).
+inline Mesh makeAnnulus(int segments, int rings) {
+    struct V { float x, y, z, nx, ny, nz; };
+    std::vector<V> verts;
+    std::vector<unsigned> idx;
+    for (int r = 0; r <= rings; ++r) {
+        const float u = static_cast<float>(r) / static_cast<float>(rings);
+        for (int i = 0; i <= segments; ++i) {
+            const float t = static_cast<float>(i) / static_cast<float>(segments) * 6.2831853f;
+            verts.push_back({std::cos(t), 0, std::sin(t), u, static_cast<float>(i) / static_cast<float>(segments), 0});
+        }
+    }
+    for (int r = 0; r < rings; ++r)
+        for (int i = 0; i < segments; ++i) {
+            const unsigned a = static_cast<unsigned>(r * (segments + 1) + i);
+            const unsigned b = a + static_cast<unsigned>(segments + 1);
+            idx.insert(idx.end(), {a, b, a + 1, a + 1, b, b + 1});
+        }
+    Mesh m;
+    glGenVertexArrays(1, &m.vao);
+    glGenBuffers(1, &m.vbo);
+    glGenBuffers(1, &m.ebo);
+    glBindVertexArray(m.vao);
+    glBindBuffer(GL_ARRAY_BUFFER, m.vbo);
+    glBufferData(GL_ARRAY_BUFFER, static_cast<GLsizeiptr>(verts.size() * sizeof(V)), verts.data(), GL_STATIC_DRAW);
+    glBindBuffer(GL_ELEMENT_ARRAY_BUFFER, m.ebo);
+    glBufferData(GL_ELEMENT_ARRAY_BUFFER, static_cast<GLsizeiptr>(idx.size() * sizeof(unsigned)), idx.data(),
+                 GL_STATIC_DRAW);
+    glEnableVertexAttribArray(0);
+    glVertexAttribPointer(0, 3, GL_FLOAT, GL_FALSE, sizeof(V), nullptr);
+    glEnableVertexAttribArray(1);
+    glVertexAttribPointer(1, 3, GL_FLOAT, GL_FALSE, sizeof(V), reinterpret_cast<void*>(3 * sizeof(float)));
+    glBindVertexArray(0);
+    m.indexCount = static_cast<GLsizei>(idx.size());
+    return m;
+}
+
+// Unit quad in [-1,1]² for camera-facing billboards.
+inline Mesh makeQuad() {
+    const float verts[] = {-1, -1, 0, 0, 0, 1, 1, -1, 0, 0, 0, 1, 1, 1, 0, 0, 0, 1, -1, 1, 0, 0, 0, 1};
+    const unsigned idx[] = {0, 1, 2, 0, 2, 3};
+    Mesh m;
+    glGenVertexArrays(1, &m.vao);
+    glGenBuffers(1, &m.vbo);
+    glGenBuffers(1, &m.ebo);
+    glBindVertexArray(m.vao);
+    glBindBuffer(GL_ARRAY_BUFFER, m.vbo);
+    glBufferData(GL_ARRAY_BUFFER, sizeof(verts), verts, GL_STATIC_DRAW);
+    glBindBuffer(GL_ELEMENT_ARRAY_BUFFER, m.ebo);
+    glBufferData(GL_ELEMENT_ARRAY_BUFFER, sizeof(idx), idx, GL_STATIC_DRAW);
+    glEnableVertexAttribArray(0);
+    glVertexAttribPointer(0, 3, GL_FLOAT, GL_FALSE, 6 * sizeof(float), nullptr);
+    glEnableVertexAttribArray(1);
+    glVertexAttribPointer(1, 3, GL_FLOAT, GL_FALSE, 6 * sizeof(float), reinterpret_cast<void*>(3 * sizeof(float)));
+    glBindVertexArray(0);
+    m.indexCount = 6;
+    return m;
+}
+
+inline GLuint makeTexture2D(int w, int h, GLenum internalFmt, GLenum fmt, GLenum type, GLenum filter) {
+    GLuint t = 0;
+    glGenTextures(1, &t);
+    glBindTexture(GL_TEXTURE_2D, t);
+    glTexImage2D(GL_TEXTURE_2D, 0, static_cast<GLint>(internalFmt), w, h, 0, fmt, type, nullptr);
+    glTexParameteri(GL_TEXTURE_2D, GL_TEXTURE_MIN_FILTER, static_cast<GLint>(filter));
+    glTexParameteri(GL_TEXTURE_2D, GL_TEXTURE_MAG_FILTER, static_cast<GLint>(filter));
+    glTexParameteri(GL_TEXTURE_2D, GL_TEXTURE_WRAP_S, GL_CLAMP_TO_EDGE);
+    glTexParameteri(GL_TEXTURE_2D, GL_TEXTURE_WRAP_T, GL_CLAMP_TO_EDGE);
+    return t;
+}
+
 inline Mesh makeDisk(int segments) {
     struct V { float x, y, z, nx, ny, nz; };
     std::vector<V> verts;

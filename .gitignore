@@ -8,3 +8,5 @@ compile_commands.json
 .idea/
 .vscode/
 .DS_Store
+nbody-gravity.ini
+nbody-*.png
